@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+issueTrackerURL=""
+
+[[mods]]
+modId="craftfriends"
+version="1.0.0"
+displayName="Yance Simple Chat"
+logoFile="icon.png"
+description="Yance Simple Chat: a vanilla-26.3-inspired Friends and Forum button on the title screen, pause menu and social screen, with public chat, friend DMs and registration."
+authors="Yance"
+
+[[dependencies.craftfriends]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.craftfriends]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="CLIENT"

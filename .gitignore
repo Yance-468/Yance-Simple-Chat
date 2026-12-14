@@ -1,0 +1,16 @@
+# Local build intermediates and bundled private toolchains
+build/
+tools/
+build.log
+
+# Python runtime artifacts
+__pycache__/
+*.pyc
+
+# Hub runtime data and private TLS/account material (never commit)
+hub/friends-data.json
+hub/hub.log
+hub/hub.key
+hub/hub.crt
+hub/hub-cert.sha256
+hub/*.bak
