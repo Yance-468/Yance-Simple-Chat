@@ -176,5 +176,7 @@
   "craftfriends.auth.uuid_mismatch": "This account belongs to another Minecraft profile and cannot be used from this one.",
   "craftfriends.auth.too_many_attempts": "Too many wrong passwords. Try again in %s seconds.",
   "craftfriends.chat.dm": "[Friend DM] %s: %s",
+  "craftfriends.e2ee.locked": "🔒 Encrypted message (cannot decrypt)",
+  "craftfriends.e2ee.encrypt_failed": "E2EE encryption failed: the recipient has no public key yet, or the local key is missing",
   "craftfriends.friends.avatar_hint": "Click avatar to DM"
 }

@@ -176,5 +176,7 @@
   "craftfriends.auth.uuid_mismatch": "这个账号属于另一个 Minecraft 角色，不能用当前角色登录。",
   "craftfriends.auth.too_many_attempts": "密码错误次数太多，请 %s 秒后再试。",
   "craftfriends.chat.dm": "【好友私信】%s：%s",
+  "craftfriends.e2ee.locked": "🔒 已加密消息（无法解密）",
+  "craftfriends.e2ee.encrypt_failed": "E2EE 加密失败：对方还没有公钥，或本机缺少密钥",
   "craftfriends.friends.avatar_hint": "点击头像可私聊"
 }

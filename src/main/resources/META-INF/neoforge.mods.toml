@@ -5,10 +5,10 @@ issueTrackerURL=""
 
 [[mods]]
 modId="craftfriends"
-version="1.0.0"
+version="1.1.0"
 displayName="Yance Simple Chat"
 logoFile="icon.png"
-description="Yance Simple Chat: a vanilla-26.3-inspired Friends and Forum button on the title screen, pause menu and social screen, with public chat, friend DMs and registration."
+description="Yance Simple Chat: a vanilla-26.3-inspired Friends and Forum button on the title screen, pause menu and social screen, with E2EE public chat, friend DMs and registration."
 authors="Yance"
 
 [[dependencies.craftfriends]]

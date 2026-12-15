@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import dev.craftfriends.CraftFriends;
 import dev.craftfriends.config.HubConfig;
+import dev.craftfriends.crypto.E2ee;
 import net.minecraft.client.Minecraft;
 
 import javax.net.ssl.SSLContext;
@@ -23,7 +24,9 @@ import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** Thin asynchronous HTTP client for the Python friend hub. All callbacks run on the client thread. */
@@ -110,6 +113,8 @@ public final class HubClient {
         public List<ForumMessage> messages;
         /** Highest DM message id at the hub, present on sync replies. */
         public long dmLastId;
+        /** name -> X25519 public key (base64) published by E2EE clients. */
+        public Map<String, String> pubkeys = new LinkedHashMap<>();
 
         public void normalize() {
             if (key == null) {
@@ -117,6 +122,9 @@ public final class HubClient {
             }
             args = args == null ? new ArrayList<>() : new ArrayList<>(args);
             args.removeIf(value -> value == null);
+            pubkeys = pubkeys == null ? new LinkedHashMap<>() : new LinkedHashMap<>(pubkeys);
+            pubkeys.entrySet().removeIf(entry -> entry.getKey() == null || entry.getValue() == null
+                    || entry.getKey().isBlank() || entry.getValue().isBlank());
             if (hasData) {
                 friends = friends == null ? new ArrayList<>() : new ArrayList<>(friends);
                 incoming = incoming == null ? new ArrayList<>() : new ArrayList<>(incoming);
@@ -163,6 +171,11 @@ public final class HubClient {
             body.addProperty("uuid", minecraft.getUser().getProfileId().toString());
         }
         body.addProperty("state", minecraft.player != null && minecraft.level != null ? "ingame" : "menu");
+        String pubkey = E2ee.publicKeyBase64();
+        if (!pubkey.isEmpty()) {
+            // E2EE identity public key; the hub stores it and hands it out to other players.
+            body.addProperty("pubkey", pubkey);
+        }
         return body;
     }
 
@@ -260,6 +273,7 @@ public final class HubClient {
     private static void deliver(Consumer<Response> callback, Response response) {
         Minecraft.getInstance().execute(() -> {
             try {
+                E2ee.updatePublicKeys(response.pubkeys);
                 callback.accept(response);
             } catch (RuntimeException e) {
                 CraftFriends.LOGGER.error("Yance Simple Chat hub callback failed", e);

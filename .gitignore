@@ -14,3 +14,6 @@ hub/hub.key
 hub/hub.crt
 hub/hub-cert.sha256
 hub/*.bak
+
+# Mod runtime logs
+logs/

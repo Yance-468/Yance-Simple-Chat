@@ -2,6 +2,7 @@ package dev.craftfriends.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.craftfriends.config.HubConfig;
+import dev.craftfriends.crypto.E2ee;
 import dev.craftfriends.hub.HubClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
@@ -217,7 +218,8 @@ public final class ClientFriends {
             for (HubClient.ForumMessage message : response.messages) {
                 if (message.id > dmCursor && !message.author.equals(me)) {
                     Minecraft minecraft = Minecraft.getInstance();
-                    Component line = Component.translatable("craftfriends.chat.dm", message.author, message.text)
+                    String shown = E2ee.decryptForDisplay(message.author, message.author, message.text);
+                    Component line = Component.translatable("craftfriends.chat.dm", message.author, shown)
                             .withStyle(ChatFormatting.AQUA);
                     minecraft.gui.getChat().addMessage(line);
                 }

@@ -1,6 +1,7 @@
 package dev.craftfriends.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.craftfriends.crypto.E2ee;
 import dev.craftfriends.hub.HubClient;
 import dev.craftfriends.hub.HubClient.FriendEntry;
 import dev.craftfriends.hub.HubClient.ForumMessage;
@@ -476,7 +477,12 @@ public final class ForumScreen extends Screen {
             return;
         }
         String requested = channel;
-        HubClient.postForum(requested, text, response -> {
+        String encrypted = E2ee.encryptMessage(channel, text);
+        if (encrypted == null) {
+            showStatus(Component.translatable("craftfriends.e2ee.encrypt_failed"), ERROR, 6000);
+            return;
+        }
+        HubClient.postForum(requested, encrypted, response -> {
             if (!requested.equals(channelKey())) {
                 return;
             }
@@ -590,7 +596,8 @@ public final class ForumScreen extends Screen {
             }
             String time = timeString(message.at);
             graphics.drawString(font, time, listX + listWidth - 4 - font.width(time), rowY + 5, DIM, false);
-            List<FormattedCharSequence> lines = font.split(Component.literal(message.text), Math.max(40, listWidth - 12));
+            String shown = E2ee.decryptForDisplay(tab == Tab.PRIVATE ? selectedFriend : "", message.author, message.text);
+            List<FormattedCharSequence> lines = font.split(Component.literal(shown), Math.max(40, listWidth - 12));
             for (int line = 0; line < lines.size() && line < 2; line++) {
                 graphics.drawString(font, lines.get(line), listX + 6, rowY + 20 + line * 10, TEXT, false);
             }

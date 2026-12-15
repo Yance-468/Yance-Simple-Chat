@@ -11,6 +11,7 @@ The state (accounts, friend graph, requests, forum messages) is stored in
 friends-data.json next to this script.
 """
 import argparse
+import base64
 import hashlib
 import hmac
 import json
@@ -32,6 +33,8 @@ MAX_OUTGOING = 20
 PRESENCE_TIMEOUT = 30.0
 PBKDF2_ROUNDS = 120000
 MAX_FORUM_LENGTH = 400
+MAX_ENCRYPTED_LENGTH = 20000
+E2EE_PREFIX = "E2EE1:"
 MAX_FORUM_RETURNED = 50
 LOGIN_MAX_FAILURES = 5
 LOGIN_FAIL_WINDOW = 60.0
@@ -58,6 +61,17 @@ def log(message):
 
 def valid_name(name):
     return isinstance(name, str) and NAME_RE.fullmatch(name) is not None
+
+
+def valid_pubkey(value):
+    """X25519 public key in SubjectPublicKeyInfo form (44 bytes, base64)."""
+    if not isinstance(value, str) or not value or len(value) > 200:
+        return False
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except Exception:
+        return False
+    return len(raw) == 44
 
 
 def save_state():
@@ -99,6 +113,9 @@ def load_state():
                 "state": record.get("state", "menu") if record.get("state") in ("ingame", "menu") else "menu",
                 "friends": [x for x in record.get("friends", []) if isinstance(x, str) and x.lower() in loaded_users],
             }
+            pk = record.get("pubkey")
+            if valid_pubkey(pk):
+                rec["pubkey"] = pk
             users[canonical.lower()] = rec
         requests = []
         seen = set()
@@ -142,12 +159,13 @@ def load_state():
                     continue
                 if scope not in ("public", "dm"):
                     continue
+                limit = MAX_ENCRYPTED_LENGTH if text.startswith(E2EE_PREFIX) else MAX_FORUM_LENGTH
                 forum.append({
                     "id": int(item.get("id", 0)),
                     "scope": scope,
                     "from": author,
                     "to": target if isinstance(target, str) else "",
-                    "text": text[:MAX_FORUM_LENGTH],
+                    "text": text[:limit],
                     "at": float(item.get("at", 0)),
                 })
         forum.sort(key=lambda m: m["id"])
@@ -251,7 +269,9 @@ def snapshot(me):
         if (now - float(u.get("lastSeen", 0))) <= PRESENCE_TIMEOUT:
             suggestions.append(u["name"])
     suggestions.sort(key=str.lower)
-    return {"friends": friend_entries, "incoming": incoming, "outgoing": outgoing, "suggestions": suggestions}
+    pubkeys = {u["name"]: u["pubkey"] for u in users.values() if valid_pubkey(u.get("pubkey"))}
+    return {"friends": friend_entries, "incoming": incoming, "outgoing": outgoing, "suggestions": suggestions,
+            "pubkeys": pubkeys}
 
 
 def respond(me, ok, key="", args=None):
@@ -334,6 +354,9 @@ def handle_auth(op, payload):
     user["lastSeen"] = now
     if state in ("ingame", "menu"):
         user["state"] = state
+    pubkey = payload.get("pubkey")
+    if valid_pubkey(pubkey):
+        user["pubkey"] = pubkey
     save_state()
     out = respond(user, True)
     out["token"] = token
@@ -385,8 +408,9 @@ def handle_forum(me, op, payload):
         text = text.strip()
         if not text:
             return respond(me, False, "craftfriends.forum.message_empty")
-        if len(text) > MAX_FORUM_LENGTH:
-            return respond(me, False, "craftfriends.forum.too_long", [MAX_FORUM_LENGTH])
+        limit = MAX_ENCRYPTED_LENGTH if text.startswith(E2EE_PREFIX) else MAX_FORUM_LENGTH
+        if len(text) > limit:
+            return respond(me, False, "craftfriends.forum.too_long", [limit])
         changed = False
         item = {
             "id": next_message_id,
@@ -436,6 +460,10 @@ def handle_action(payload):
     me["lastSeen"] = time.time()
     if state in ("ingame", "menu"):
         me["state"] = state
+    pubkey = payload.get("pubkey")
+    if valid_pubkey(pubkey) and me.get("pubkey") != pubkey:
+        me["pubkey"] = pubkey
+        save_state()
 
     if op == "sync":
         out = respond(me, True)

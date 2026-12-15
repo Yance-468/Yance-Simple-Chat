@@ -49,14 +49,14 @@ $manifest = Join-Path $build 'MANIFEST.MF'
 @'
 Manifest-Version: 1.0
 Implementation-Title: Yance Simple Chat
-Implementation-Version: 1.0.0
+Implementation-Version: 1.1.0
 '@ | Set-Content -LiteralPath $manifest -Encoding ascii
-$out = Join-Path $libsOut 'yancesimplechat-neoforge-1.21.1-1.0.0.jar'
+$out = Join-Path $libsOut 'yancesimplechat-neoforge-1.21.1-1.1.0.jar'
 & $jar --create --file $out --manifest $manifest -C $classes . -C $resources .
 if ($LASTEXITCODE -ne 0) { throw "jar failed with exit $LASTEXITCODE" }
 
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
-Copy-Item -LiteralPath $out -Destination (Join-Path $dist 'YanceSimpleChat-1.0.0-neoforge-1.21.1.jar') -Force
+Copy-Item -LiteralPath $out -Destination (Join-Path $dist 'YanceSimpleChat-1.1.0-neoforge-1.21.1.jar') -Force
 Write-Output "BUILD OK -> $out"
 Get-Item $out | Select-Object Length,LastWriteTime
